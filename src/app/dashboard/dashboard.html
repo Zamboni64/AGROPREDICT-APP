@@ -1,0 +1,39 @@
+<div class="agropredict-container">
+  
+  <header class="dashboard-header">
+    <h1>AgroPredict IA 🚜</h1>
+    <p>¡Hola, {{ productor.nombre }}! Aquí tienes el resumen de <strong>{{ productor.finca }}</strong>.</p>
+  </header>
+
+  <main class="dashboard-grid">
+    
+    <section class="card clima-card">
+      <h2>{{ climaActual.ubicacion }}</h2>
+      <div class="clima-info">
+        <span class="icono-clima">{{ climaActual.icono }}</span>
+        <span class="temperatura">{{ climaActual.temperatura }}°C</span>
+      </div>
+      <p class="condicion">{{ climaActual.condicion }}</p>
+    </section>
+
+    <section class="card alertas-card">
+      <h2>Alertas Climáticas</h2>
+      <ul class="lista-alertas">
+        <li *ngFor="let alerta of alertas" [ngClass]="alerta.nivel">
+          <strong>⚠️ {{ alerta.tipo }}:</strong> {{ alerta.mensaje }}
+        </li>
+      </ul>
+    </section>
+
+    <section class="card cultivo-card">
+      <h2>Estado de los Cultivos</h2>
+      <div class="cultivo-detalles">
+        <h3>🌱 {{ cultivoSeleccionado.tipo }}</h3>
+        <p><strong>Fase:</strong> {{ cultivoSeleccionado.estado }}</p>
+        <p><strong>Humedad del suelo:</strong> {{ cultivoSeleccionado.humedad }}</p>
+      </div>
+    </section>
+
+  </main>
+
+</div>

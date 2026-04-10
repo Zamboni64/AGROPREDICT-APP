@@ -1,0 +1,61 @@
+/* dashboard.component.css */
+.agropredict-container {
+  padding: 20px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background-color: #f4f7f6;
+  min-height: 100vh;
+}
+
+.dashboard-header {
+  margin-bottom: 24px;
+}
+
+.dashboard-header h1 {
+  color: #2c7a2c; /* Verde agrícola */
+  margin: 0 0 8px 0;
+}
+
+/* Sistema de grilla para las tarjetas */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+/* Estilo base de las tarjetas */
+.card {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.card h2 {
+  font-size: 1.2rem;
+  margin-top: 0;
+  color: #333;
+}
+
+/* Clima */
+.clima-info {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+.icono-clima { font-size: 3rem; }
+.temperatura { font-size: 2.5rem; font-weight: bold; color: #2c7a2c; }
+
+/* Alertas */
+.lista-alertas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.lista-alertas li {
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.alerta-amarilla { background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba; }
+.alerta-roja { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
