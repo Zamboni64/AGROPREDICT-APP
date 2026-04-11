@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arquitectura AgroPredict IA · C4 y 4+1 | UNIAJC</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+:root {
+  --bg:       #0d1826;
+  --bg2:      #111f33;
+  --bg3:      #172840;
+  --surface:  #1e3355;
+  --border:   rgba(255,255,255,0.09);
+  --border2:  rgba(255,255,255,0.16);
+
+  --blue:     #4d9de0;
+  --blue-lt:  #82bfee;
+  --green:    #3db87a;
+  --green-lt: #72d4a0;
+  --orange:   #e07c3a;
+  --orange-lt:#f0a96c;
+  --yellow:   #f5c842;
+  --purple:   #9b72e8;
+  --purple-lt:#c4a8f5;
+  --teal:     #2ec4b6;
+  --teal-lt:  #6dddd6;
+  --red:      #e05555;
+
+  --txt:      #dce8f5;
+  --txt-2:    #8ba8c4;
+  --txt-3:    #506070;
+
+  --r: 10px;
+  --sh: 0 4px 28px rgba(0,0,0,0.4);
+  --sh-sm: 0 2px 10px rgba(0,0,0,0.3);
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; color:inherit; }
+a { color:var(--blue-lt); }
+
+body {
+  font-family:'Sora',sans-serif;
+  background:var(--bg); color:var(--txt);
+  height:100vh; width:100vw; overflow:hidden; font-size:14px;
+}
+
+.slide table td, .slide table th { color:var(--txt) !important; }
+.slide ul li, .slide ol li       { color:var(--txt) !important; }
+.slide p                         { color:var(--txt) !important; }
+.slide strong                    { color:inherit !important; }
+.text-dark { color:var(--txt) !important; }
+.bg-white, .bg-light { background:var(--bg3) !important; }
+
+body::before {
+  content:''; position:fixed; inset:0;
+  background-image:radial-gradient(rgba(77,157,224,0.06) 1px, transparent 1px);
+  background-size:28px 28px; pointer-events:none; z-index:0;
+}
+
+#deck { position:relative; width:100vw; height:100vh; overflow:hidden; }
+
+.slide {
+  position:absolute; inset:0; display:flex; flex-direction:column;
+  opacity:0; transform:translateY(14px);
+  transition:opacity .35s ease, transform .35s ease;
+  pointer-events:none;
+  background:linear-gradient(155deg,#0d1826 0%,#111f33 55%,#142035 100%);
+}
+.slide.active { opacity:1; transform:translateY(0); pointer-events:all; }
+.slide.exit   { opacity:0; transform:translateY(-14px); }
+
+.s-hd {
+  display:flex; align-items:center; gap:12px; padding:9px 26px;
+  background:rgba(13,24,38,0.92); border-bottom:1px solid var(--border2);
+  flex-shrink:0;
+}
+.s-brand { font-size:.65rem; font-weight:600; color:var(--txt-2); letter-spacing:.4px; white-space:nowrap; }
+.s-brand span { color:var(--blue-lt); }
+.s-title { flex:1; text-align:center; font-size:clamp(.8rem,1.3vw,.98rem); font-weight:600; color:var(--txt); }
+.s-num   { font-size:.65rem; color:var(--txt-3); font-family:'JetBrains Mono',monospace;
+           background:var(--bg3); border:1px solid var(--border); padding:3px 9px; border-radius:20px; white-space:nowrap; }
+.s-tag   { font-size:.6rem; font-weight:700; padding:2px 10px; border-radius:20px; letter-spacing:.4px; white-space:nowrap; }
+.tag-mvc  { background:rgba(77,157,224,.18);  color:var(--blue-lt);   border:1px solid rgba(77,157,224,.35); }
+.tag-c4   { background:rgba(155,114,232,.18); color:var(--purple-lt); border:1px solid rgba(155,114,232,.35); }
+.tag-41   { background:rgba(46,196,182,.18);  color:var(--teal-lt);   border:1px solid rgba(46,196,182,.35); }
+.tag-gen  { background:rgba(255,255,255,.06); color:var(--txt-2);     border:1px solid var(--border); }
+
+.s-bd {
+  flex:1; overflow-y:auto; overflow-x:hidden; padding:16px 26px 10px;
+  scrollbar-width:thin; scrollbar-color:var(--surface) transparent;
+}
+.s-bd::-webkit-scrollbar{ width:4px; }
+.s-bd::-webkit-scrollbar-thumb{ background:var(--surface); border-radius:4px; }
+
+.headline { font-size:clamp(1.6rem,3.2vw,2.5rem); font-weight:700; line-height:1.2; }
+.lbl { font-size:.62rem; font-weight:700; letter-spacing:.8px; text-transform:uppercase; color:var(--txt-2); margin-bottom:6px; }
+p, li { font-size:clamp(.75rem,1.1vw,.87rem); line-height:1.65; }
+.sm { font-size:.71rem; color:var(--txt-2) !important; }
+
+.hl-b { color:var(--blue-lt);   font-weight:600; }
+.hl-g { color:var(--green-lt);  font-weight:600; }
+.hl-o { color:var(--orange-lt); font-weight:600; }
+.hl-y { color:var(--yellow);    font-weight:600; }
+.hl-p { color:var(--purple-lt); font-weight:600; }
+.hl-t { color:var(--teal-lt);   font-weight:600; }
+.hl-r { color:var(--red);       font-weight:600; }
+
+.card {
+  background:var(--bg3); border:1px solid var(--border);
+  border-radius:var(--r); padding:13px 15px; box-shadow:var(--sh-sm); color:var(--txt);
+}
+.card-b { border-left:3px solid var(--blue); }
+.card-g { border-left:3px solid var(--green); }
+.card-o { border-left:3px solid var(--orange); }
+.card-y { border-left:3px solid var(--yellow); }
+.card-p { border-left:3px solid var(--purple); }
+.card-t { border-left:3px solid var(--teal); }
+.card-hi {
+  background:linear-gradient(135deg,var(--bg3),var(--surface));
+  border:1px solid var(--border2); border-radius:var(--r);
+  padding:13px 15px; box-shadow:var(--sh); color:var(--txt);
+}
+
+.dg {
+  background:#08111e; border:1px solid rgba(255,255,255,.07);
+  border-radius:var(--r); padding:10px; overflow:auto;
+}
+.dg-tall { min-height:220px; }
+.mermaid { font-size:.76rem !important; }
+.mermaid svg { max-width:100% !important; }
+
+.step { display:flex; gap:11px; margin-bottom:10px; align-items:flex-start; }
+.step-n {
+  width:26px; height:26px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:.7rem; font-weight:700; margin-top:1px;
+}
+.sn-b { background:rgba(77,157,224,.2);  color:var(--blue-lt);   border:1px solid rgba(77,157,224,.4); }
+.sn-g { background:rgba(61,184,122,.2);  color:var(--green-lt);  border:1px solid rgba(61,184,122,.4); }
+.sn-o { background:rgba(224,124,58,.2);  color:var(--orange-lt); border:1px solid rgba(224,124,58,.4); }
+.sn-p { background:rgba(155,114,232,.2); color:var(--purple-lt); border:1px solid rgba(155,114,232,.4); }
+.sn-t { background:rgba(46,196,182,.2);  color:var(--teal-lt);   border:1px solid rgba(46,196,182,.4); }
+.step-b strong { display:block; font-size:.81rem; color:var(--txt) !important; margin-bottom:2px; }
+.step-b p { font-size:.74rem; color:var(--txt-2) !important; margin:0; }
+
+.tbl { width:100%; border-collapse:collapse; font-size:.74rem; }
+.tbl th { background:var(--surface); color:var(--blue-lt) !important; padding:7px 11px; text-align:left; border:1px solid var(--border2); font-weight:600; font-size:.68rem; }
+.tbl td { padding:7px 11px; border:1px solid var(--border); vertical-align:middle; color:var(--txt) !important; }
+.tbl tr:nth-child(even) td { background:rgba(255,255,255,.02); }
+.tbl tr:hover td { background:rgba(77,157,224,.05); }
+
+.pill { display:inline-flex; align-items:center; gap:4px; padding:2px 9px; border-radius:20px; font-size:.64rem; font-weight:600; margin:2px; }
+.pb { background:rgba(77,157,224,.14); color:var(--blue-lt);   border:1px solid rgba(77,157,224,.28); }
+.pg { background:rgba(61,184,122,.14); color:var(--green-lt);  border:1px solid rgba(61,184,122,.28); }
+.po { background:rgba(224,124,58,.14); color:var(--orange-lt); border:1px solid rgba(224,124,58,.28); }
+.pp { background:rgba(155,114,232,.14);color:var(--purple-lt); border:1px solid rgba(155,114,232,.28); }
+.pt { background:rgba(46,196,182,.14); color:var(--teal-lt);   border:1px solid rgba(46,196,182,.28); }
+.pm { background:rgba(255,255,255,.06);color:var(--txt-2);     border:1px solid var(--border); }
+
+.qt { border-left:3px solid var(--blue); background:rgba(77,157,224,.07); padding:10px 14px; border-radius:0 8px 8px 0; margin-bottom:12px; font-size:.83rem; line-height:1.65; color:var(--txt) !important; }
+.qt-p { border-left-color:var(--purple); background:rgba(155,114,232,.07); }
+.qt-t { border-left-color:var(--teal);   background:rgba(46,196,182,.07); }
+.qt-g { border-left-color:var(--green);  background:rgba(61,184,122,.07); }
+.qt-y { border-left-color:var(--yellow); background:rgba(245,200,66,.07); }
+
+.g2  { display:grid; gap:14px; grid-template-columns:1fr 1fr; }
+.g3  { display:grid; gap:12px; grid-template-columns:1fr 1fr 1fr; }
+.g4  { display:grid; gap:10px; grid-template-columns:1fr 1fr 1fr 1fr; }
+.g57 { display:grid; gap:14px; grid-template-columns:5fr 7fr; }
+.g48 { display:grid; gap:14px; grid-template-columns:4fr 8fr; }
+@media(max-width:768px){ .g2,.g3,.g4,.g57,.g48{ grid-template-columns:1fr; } }
+
+.lvl-badge {
+  display:inline-flex; align-items:center; justify-content:center;
+  width:32px; height:32px; border-radius:50%; font-weight:700; font-size:.8rem;
+  flex-shrink:0;
+}
+.lvl-1 { background:rgba(77,157,224,.25);  color:var(--blue-lt);   border:2px solid var(--blue-lt); }
+.lvl-2 { background:rgba(61,184,122,.25);  color:var(--green-lt);  border:2px solid var(--green-lt); }
+.lvl-3 { background:rgba(224,124,58,.25);  color:var(--orange-lt); border:2px solid var(--orange-lt); }
+.lvl-4 { background:rgba(155,114,232,.25); color:var(--purple-lt); border:2px solid var(--purple-lt); }
+
+.hd { height:1px; background:var(--border); margin:10px 0; }
+
+code.il { font-family:'JetBrains Mono',monospace; font-size:.69rem; color:var(--blue-lt); background:rgba(77,157,224,.11); padding:1px 5px; border-radius:4px; }
+
+.snippet { background:#08111e; border:1px solid rgba(255,255,255,.07); border-radius:var(--r); overflow:hidden; }
+.snip-bar { background:rgba(255,255,255,.04); border-bottom:1px solid rgba(255,255,255,.06); padding:5px 12px; display:flex; align-items:center; gap:7px; font-size:.62rem; color:var(--txt-2); font-family:'JetBrains Mono',monospace; }
+.dot { width:7px; height:7px; border-radius:50%; }
+.dr{ background:#ff5f57; } .dy{ background:#febc2e; } .dg2{ background:#28c840; }
+.snippet pre { margin:0; padding:10px 14px; }
+.snippet code { font-family:'JetBrains Mono',monospace !important; font-size:.69rem !important; line-height:1.6 !important; color:#a8d5f0; }
+.kw { color:#7ec8f7; } .str { color:#a8d68a; } .cmt { color:#506878; font-style:italic; } .fn { color:#f0c674; }
+
+#s1 .s-bd { display:flex; align-items:center; justify-content:center; }
+.cover { text-align:center; position:relative; z-index:1; padding:20px; }
+.c-line { width:56px; height:3px; border-radius:2px; margin:14px auto; }
+
+.c4-strip { display:flex; gap:0; border-radius:8px; overflow:hidden; border:1px solid var(--border2); margin-bottom:12px; }
+.c4-lv { flex:1; padding:8px 10px; text-align:center; font-size:.68rem; font-weight:600; border-right:1px solid rgba(255,255,255,.08); }
+.c4-lv:last-child { border-right:none; }
+.c4-lv.active { position:relative; }
+.c4-lv.active::after { content:'▼'; position:absolute; bottom:-8px; left:50%; transform:translateX(-50%); font-size:.6rem; }
+
+#prog { position:fixed; bottom:0; left:0; height:3px; background:linear-gradient(90deg,var(--blue),var(--green)); transition:width .33s ease; z-index:200; }
+#nav { position:fixed; bottom:13px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:5px; background:rgba(13,24,38,.96); border:1px solid var(--border2); padding:6px 14px; border-radius:30px; box-shadow:var(--sh); z-index:200; backdrop-filter:blur(8px); }
+.nb { width:29px; height:29px; border-radius:50%; border:1px solid var(--border2); background:transparent; color:var(--txt-2); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:.72rem; transition:all .17s; }
+.nb:hover { background:var(--blue); color:#fff; border-color:var(--blue); }
+#nc { font-family:'JetBrains Mono',monospace; font-size:.65rem; color:var(--txt-2); padding:0 8px; border-left:1px solid var(--border); border-right:1px solid var(--border); margin:0 2px; }
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- ═══════════════════════════════════════════
+  S1 · ¿QUÉ ES EL MODELO 4+1?
+═══════════════════════════════════════════ -->
+<div class="slide active" id="s1">
+  <div class="s-hd">
+    <div class="s-brand">UNIAJC · <span>IS2</span></div>
+    <div class="s-title">Modelo 4+1 — Perspectivas</div>
+    <span class="s-tag tag-41">Modelo 4+1</span>
+    <div class="s-num">01/06</div>
+  </div>
+  <div class="s-bd">
+    <div class="g57">
+      <div>
+        <div class="qt qt-t">
+          El modelo 4+1 valida la arquitectura de AgroPredict asegurando que satisface los requerimientos desde <strong>5 perspectivas diferentes</strong>, garantizando solidez para los desarrolladores y la institución.
+        </div>
+        <div class="card card-t mb-3">
+          <div class="lbl">Las 5 Vistas en AgroPredict</div>
+          <div class="step mt-1">
+            <div class="step-n sn-t">🧩</div>
+            <div class="step-b"><strong>Vista Lógica</strong><p>Clases y entidades: Parcela, Usuario, Cultivo.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-t">⚙️</div>
+            <div class="step-b"><strong>Vista de Procesos</strong><p>Asincronía al consultar APIs climáticas.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-t">📁</div>
+            <div class="step-b"><strong>Vista de Desarrollo</strong><p>Módulos de Angular y backend en Python.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-t">🖥️</div>
+            <div class="step-b"><strong>Vista Física</strong><p>Servidores: Vercel, Render y Postgres.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-t">🎯</div>
+            <div class="step-b"><strong>Vista +1 (Escenarios)</strong><p>Cálculo de rentabilidad estimado (HU-12).</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card mb-3">
+          <div class="lbl">Esquema 4+1 de Kruchten</div>
+          <div class="dg mt-2">
+            <div class="mermaid">
+flowchart TD
+  UC["🎯 +1 ESCENARIOS\nCálculo de ROI (HU-12)"]
+
+  LO["🧩 LÓGICA\nModelos de Datos"]
+  PR["⚙️ PROCESOS\nCálculo Asíncrono"]
+  DE["📁 DESARROLLO\nEstructura de Carpetas"]
+  FI["🖥️ FÍSICA\nDespliegue Cloud"]
+
+  UC --> LO & PR & DE & FI
+
+  style UC fill:#1a3a30,stroke:#2ec4b6,color:#dce8f5
+  style LO fill:#1a2a4a,stroke:#4d9de0,color:#dce8f5
+  style PR fill:#1a3a20,stroke:#3db87a,color:#dce8f5
+  style DE fill:#3a2810,stroke:#e07c3a,color:#dce8f5
+  style FI fill:#2a1a40,stroke:#9b72e8,color:#dce8f5
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  S2 · 4+1 — VISTA LÓGICA
+═══════════════════════════════════════════ -->
+<div class="slide" id="s2">
+  <div class="s-hd">
+    <div class="s-brand">UNIAJC · <span>IS2</span></div>
+    <div class="s-title">4+1 — Vista Lógica: Clases de AgroPredict</div>
+    <span class="s-tag tag-41">4+1 · Lógica</span>
+    <div class="s-num">02/06</div>
+  </div>
+  <div class="s-bd">
+    <div class="c4-strip mb-3" style="border-color:rgba(46,196,182,.3);">
+      <div class="c4-lv active" style="background:rgba(77,157,224,.2);color:var(--blue-lt);border-bottom:3px solid var(--blue-lt);">🧩 Lógica</div>
+      <div class="c4-lv" style="color:var(--txt-3);">⚙️ Procesos</div>
+      <div class="c4-lv" style="color:var(--txt-3);">📁 Desarrollo</div>
+      <div class="c4-lv" style="color:var(--txt-3);">🖥️ Física</div>
+      <div class="c4-lv" style="color:var(--txt-3);">🎯 +1 Escenarios</div>
+    </div>
+    <div class="g48">
+      <div>
+        <div class="card card-b mb-3">
+          <div class="lbl">El "Qué" del Sistema</div>
+          <p style="font-size:.77rem;margin-bottom:8px;">Estructura de entidades clave que sostienen los cálculos de rentabilidad y las ubicaciones geográficas.</p>
+          <div class="hd"></div>
+          <div class="step mt-1">
+            <div class="step-n sn-b">👤</div>
+            <div class="step-b"><strong>Usuario</strong><p>Productor o Administrador.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-b">📍</div>
+            <div class="step-b"><strong>Parcela</strong><p>Ubicación (Lat/Lon) y Área_Hectáreas. Relación de pertenencia al Usuario.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-b">🌱</div>
+            <div class="step-b"><strong>Cultivo</strong><p>Tipo, Fecha de Siembra e Historial.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-b">💰</div>
+            <div class="step-b"><strong>Costos_Operativos</strong><p>Datos financieros ingresados por el productor.</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="lbl">Diagrama de Clases — Entidades AgroPredict</div>
+          <div class="dg dg-tall mt-2">
+            <div class="mermaid">
+classDiagram
+  class Usuario {
+    +id: number
+    +nombre: string
+    +email: string
+    +rol: string
+    +login()
+  }
+
+  class Parcela {
+    +id: number
+    +latitud: float
+    +longitud: float
+    +area_hectareas: float
+    +validar_ubicacion()
+  }
+
+  class Cultivo {
+    +id: number
+    +tipo: string
+    +fecha_siembra: Date
+    +estado: string
+  }
+
+  class Costos_Operativos {
+    +categoria: string
+    +monto_cop: float
+  }
+
+  Usuario "1" --> "0..*" Parcela : posee
+  Parcela "1" --> "0..*" Cultivo : historial_de
+  Cultivo "1" --> "0..*" Costos_Operativos : registra
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  S3 · 4+1 — VISTA DE PROCESOS
+═══════════════════════════════════════════ -->
+<div class="slide" id="s3">
+  <div class="s-hd">
+    <div class="s-brand">UNIAJC · <span>IS2</span></div>
+    <div class="s-title">4+1 — Vista de Procesos: Concurrencia y API</div>
+    <span class="s-tag tag-41">4+1 · Procesos</span>
+    <div class="s-num">03/06</div>
+  </div>
+  <div class="s-bd">
+    <div class="c4-strip mb-3" style="border-color:rgba(46,196,182,.3);">
+      <div class="c4-lv" style="color:var(--txt-3);">🧩 Lógica</div>
+      <div class="c4-lv active" style="background:rgba(61,184,122,.2);color:var(--green-lt);border-bottom:3px solid var(--green-lt);">⚙️ Procesos</div>
+      <div class="c4-lv" style="color:var(--txt-3);">📁 Desarrollo</div>
+      <div class="c4-lv" style="color:var(--txt-3);">🖥️ Física</div>
+      <div class="c4-lv" style="color:var(--txt-3);">🎯 +1 Escenarios</div>
+    </div>
+    <div class="g48">
+      <div>
+        <div class="card card-g mb-3">
+          <div class="lbl">Flujo de Concurrencia (El "Cómo")</div>
+          <p style="font-size:.77rem;margin-bottom:8px;">Destaca cómo AgroPredict maneja las consultas pesadas a modelos de IA y APIs externas de manera asíncrona para no bloquear al usuario.</p>
+          <div class="hd"></div>
+          <div class="step mt-1">
+            <div class="step-n sn-g">1</div>
+            <div class="step-b"><strong>UI (Angular) activa Spinner</strong><p>El agricultor no pierde interacción.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-g">2</div>
+            <div class="step-b"><strong>API (Python) ejecuta Async</strong><p>Peticiones HTTP no bloqueantes a OpenWeatherMap.</p></div>
+          </div>
+          <div class="step">
+            <div class="step-n sn-g">3</div>
+            <div class="step-b"><strong>Procesamiento Motor IA</strong><p>Ejecución paralela de cálculo de rendimiento histórico.</p></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="lbl">Diagrama de Secuencia — Proceso Asíncrono de Predicción</div>
+          <div class="dg dg-tall mt-2">
+            <div class="mermaid">
+sequenceDiagram
+  participant UI as Angular (UI)
+  participant API as Python (Backend)
+  participant EXT as APIs Externas
+
+  UI->>API: Solicitud Predicción
+  activate UI
+  Note right of UI: Muestra Spinner
+  
+  API->>EXT: GET Datos Clima (Async)
+  API->>EXT: GET Precios (Async)
+  
+  EXT-->>API: Retorna Clima
+  EXT-->>API: Retorna Precios
+  
+  API->>API: Ejecutar Modelo IA
+  API-->>UI: Retorna JSON (ROI + Datos)
+  deactivate UI
+  Note right of UI: Renderiza Gráficas
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  S4 · 4+1 — VISTA DE DESARROLLO
+═══════════════════════════════════════════ -->
+<div class="slide" id="s4">
+  <div class="s-hd">
+    <div class="s-brand">UNIAJC · <span>IS2</span></div>
+    <div class="s-title">4+1 — Vista de Desarrollo: Estructura del Código</div>
+    <span class="s-tag tag-41">4+1 · Desarrollo</span>
+    <div class="s-num">04/06</div>
+  </div>
+  <div class="s-bd">
+    <div class="c4-strip mb-3" style="border-color:rgba(46,196,182,.3);">
+      <div class="c4-lv" style="color:var(--txt-3);">🧩 Lógica</div>
+      <div class="c4-lv" style="color:var(--txt-3);">⚙️ Procesos</div>
+      <div class="c4-lv active" style="background:rgba(224,124,58,.2);color:var(--orange-lt);border-bottom:3px solid var(--orange-lt);">📁 Desarrollo</div>
+      <div class="c4-lv" style="color:var(--txt-3);">🖥️ Física</div>
+      <div class="c4-lv" style="color:var(--txt-3);">🎯 +1 Escenarios</div>
+    </div>
+    
+    <div class="card" style="padding:16px;">
+      <div class="lbl" style="margin-bottom:12px;">Diagrama de paquetes — AgroPredict IA</div>
+      <div style="display:grid;grid-template-columns:1fr 24px 1fr;gap:0;align-items:start;">
+
+        <!-- FRONTEND ANGULAR -->
+        <div style="background:rgba(77,157,224,.07);border:2px solid rgba(77,157,224,.35);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--blue-lt);font-size:.82rem;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+            <span style="font-size:1.1rem;">📱</span> agropredict-frontend/ <span style="font-size:.68rem;font-weight:400;color:var(--txt-2);">(Angular)</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr;gap:8px;">
+            <div style="background:rgba(77,157,224,.1);border:1px solid rgba(77,157,224,.3);border-radius:8px;padding:10px 12px;">
+              <div style="font-weight:600;color:var(--blue-lt);font-size:.74rem;margin-bottom:8px;">📁 src/app/</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+                <div style="background:rgba(77,157,224,.12);border:1px solid rgba(77,157,224,.2);border-radius:6px;padding:8px;text-align:center;">
+                  <div style="font-size:.68rem;font-weight:700;color:var(--blue-lt);margin-bottom:4px;">📂 components/</div>
+                  <div style="font-size:.63rem;color:var(--txt-2);line-height:1.5;">dashboard.ts<br>calculadora-roi.ts</div>
+                </div>
+                <div style="background:rgba(61,184,122,.1);border:1px solid rgba(61,184,122,.2);border-radius:6px;padding:8px;text-align:center;">
+                  <div style="font-size:.68rem;font-weight:700;color:var(--green-lt);margin-bottom:4px;">📂 services/</div>
+                  <div style="font-size:.63rem;color:var(--txt-2);line-height:1.5;">api.service.ts<br>auth.service.ts</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:center;height:100%;padding:0 2px;">
+          <div style="text-align:center;">
+            <div style="color:var(--txt-3);font-size:.55rem;margin-bottom:2px;">HTTP</div>
+            <div style="color:var(--blue-lt);font-size:1.3rem;">⇆</div>
+            <div style="color:var(--txt-3);font-size:.55rem;margin-top:2px;">REST</div>
+          </div>
+        </div>
+
+        <!-- BACKEND PYTHON -->
+        <div style="background:rgba(61,184,122,.07);border:2px solid rgba(61,184,122,.35);border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:var(--green-lt);font-size:.82rem;margin-bottom:12px;display:flex;align-items:center;gap:8px;">
+            <span style="font-size:1.1rem;">⚙️</span> agropredict-backend/ <span style="font-size:.68rem;font-weight:400;color:var(--txt-2);">(Python)</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr;gap:8px;">
+            <div style="background:rgba(61,184,122,.1);border:1px solid rgba(61,184,122,.3);border-radius:8px;padding:10px 12px;">
+              <div style="font-weight:600;color:var(--green-lt);font-size:.74rem;margin-bottom:8px;">📁 app/</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+                <div style="background:rgba(77,157,224,.12);border:1px solid rgba(77,157,224,.2);border-radius:6px;padding:8px;text-align:center;">
+                  <div style="font-size:.68rem;font-weight:700;color:var(--blue-lt);margin-bottom:4px;">📂 controllers/</div>
+                  <div style="font-size:.62rem;color:var(--txt-2);line-height:1.5;">prediccion.py<br>parcela.py</div>
+                </div>
+                <div style="background:rgba(224,124,58,.12);border:1px solid rgba(224,124,58,.2);border-radius:6px;padding:8px;text-align:center;">
+                  <div style="font-size:.68rem;font-weight:700;color:var(--orange-lt);margin-bottom:4px;">📂 models/</div>
+                  <div style="font-size:.62rem;color:var(--txt-2);line-height:1.5;">parcela.py<br>cultivo.py</div>
+                </div>
+                <div style="background:rgba(155,114,232,.1);border:1px solid rgba(155,114,232,.2);border-radius:6px;padding:8px;text-align:center;">
+                  <div style="font-size:.68rem;font-weight:700;color:var(--purple-lt);margin-bottom:4px;">📂 ai_engine/</div>
+                  <div style="font-size:.62rem;color:var(--txt-2);line-height:1.5;">modelo_ml.py</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  S5 · 4+1 — VISTA FÍSICA
+═══════════════════════════════════════════ -->
+<div class="slide" id="s5">
+  <div class="s-hd">
+    <div class="s-brand">UNIAJC · <span>IS2</span></div>
+    <div class="s-title">4+1 — Física y Escenarios (+1)</div>
+    <span class="s-tag tag-41">4+1 · Física · +1</span>
+    <div class="s-num">05/06</div>
+  </div>
+  <div class="s-bd">
+    <div class="c4-strip mb-3" style="border-color:rgba(46,196,182,.3);">
+      <div class="c4-lv" style="color:var(--txt-3);">🧩 Lógica</div>
+      <div class="c4-lv" style="color:var(--txt-3);">⚙️ Procesos</div>
+      <div class="c4-lv" style="color:var(--txt-3);">📁 Desarrollo</div>
+      <div class="c4-lv active" style="background:rgba(155,114,232,.2);color:var(--purple-lt);border-bottom:3px solid var(--purple-lt);">🖥️ Física</div>
+      <div class="c4-lv active" style="background:rgba(46,196,182,.2);color:var(--teal-lt);border-bottom:3px solid var(--teal-lt);">🎯 +1 Escenarios</div>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="card card-p mb-3">
+          <div class="lbl">Vista Física — Despliegue DevOps</div>
+          <div class="dg mt-1">
+            <div class="mermaid">
+flowchart LR
+  subgraph PC["📱 Smartphone"]
+    BR["🌐 Browser\n(Conexión 3G Rural)"]
+  end
+
+  subgraph SRV1["☁️ Vercel"]
+    NG["🖥️ Angular App Estática"]
+  end
+
+  subgraph SRV2["☁️ Render"]
+    NODE["⚙️ Python API"]
+  end
+  
+  subgraph SRV3["☁️ Supabase"]
+    PG[("🐘 PostgreSQL")]
+  end
+
+  BR -->|"HTTPS"| NG
+  NG -->|"API Calls"| NODE
+  NODE -->|"Conexión SQL"| PG
+
+  style SRV1 fill:#1a1a30,stroke:#9b72e8
+  style SRV2 fill:#1a1a30,stroke:#9b72e8
+  style SRV3 fill:#1a1a30,stroke:#9b72e8
+  style PC  fill:#0d2010,stroke:#3db87a
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card card-t">
+          <div class="lbl">Vista +1 — Escenario: "Productor calcula ROI"</div>
+          <div class="dg mt-1">
+            <div class="mermaid">
+flowchart LR
+  S["👨‍🌾 Agricultor\nIngresa costos\nen la App"]
+  S --> V1["🧩 Lógica\nInstancia Parcela\ny Costos"]
+  S --> V2["⚙️ Procesos\nProcesa API ext.\nAsíncronamente"]
+  S --> V3["📁 Desarrollo\nPetición a\nPrediccionCtrl"]
+  S --> V4["🖥️ Física\nViaja Vercel →\nRender → Postgres"]
+
+  style S fill:#1a3a30,stroke:#2ec4b6,color:#dce8f5
+  style V1 fill:#1a2a4a,stroke:#4d9de0,color:#dce8f5
+  style V2 fill:#1a3820,stroke:#3db87a,color:#dce8f5
+  style V3 fill:#3a2010,stroke:#e07c3a,color:#dce8f5
+  style V4 fill:#2a1a40,stroke:#9b72e8,color:#dce8f5
+            </div>
+          </div>
+          <div class="hd"></div>
+          <p style="font-size:.74rem;color:var(--teal-lt);"><i class="fas fa-check-circle me-1"></i>El escenario valida coherentemente la aplicación del sistema en toda la infraestructura.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+  S6 · CONCLUSIONES
+═══════════════════════════════════════════ -->
+<div class="slide" id="s6">
+  <div class="s-hd">
+    <div class="s-brand">UNIAJC · <span>IS2</span></div>
+    <div class="s-title">AgroPredict IA — Arquitectura validada</div>
+    <span class="s-tag tag-gen">Conclusiones</span>
+    <div class="s-num">06/06</div>
+  </div>
+  <div class="s-bd">
+    <div class="g3 mb-3">
+      <div class="card card-t">
+        <div style="text-align:center;padding:6px 0 8px;"><div style="font-size:1.6rem;">🔮</div>
+        <div style="font-weight:700;color:var(--teal-lt);font-size:.9rem;">Modelo 4+1</div></div>
+        <div class="hd"></div>
+        <p class="sm">Garantizó que la asincronía y las bases de datos encajaran perfectamente con el Escenario Base del ROI Agrícola.</p>
+      </div>
+      <div class="card card-b">
+        <div style="text-align:center;padding:6px 0 8px;"><div style="font-size:1.6rem;">🧩</div>
+        <div style="font-weight:700;color:var(--blue-lt);font-size:.9rem;">Vista Lógica</div></div>
+        <div class="hd"></div>
+        <p class="sm">Diseño limpio y enfocado en las entidades críticas: Productor, Parcela y Cultivo, asegurando relaciones claras en Postgres.</p>
+      </div>
+      <div class="card card-p">
+        <div style="text-align:center;padding:6px 0 8px;"><div style="font-size:1.6rem;">🖥️</div>
+        <div style="font-weight:700;color:var(--purple-lt);font-size:.9rem;">Vista Física</div></div>
+        <div class="hd"></div>
+        <p class="sm">Despliegue independiente (Render/Vercel) para garantizar alta disponibilidad de la predicción, incluso en entornos rurales.</p>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="card card-y">
+        <div class="lbl">Hitos de Arquitectura</div>
+        <ul style="padding-left:14px;font-size:.74rem;">
+          <li>Validación exitosa de las 5 perspectivas del sistema para el MVP.</li>
+          <li>Integración fluida de la capa predictiva sin afectar el rendimiento Mobile-First.</li>
+          <li>Arquitectura flexible y preparada para futuras integraciones IoT.</li>
+        </ul>
+      </div>
+      <div class="card text-center" style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+        <div style="font-size:2rem;margin-bottom:8px;">✅</div>
+        <div style="font-weight:700;color:var(--yellow);font-size:.95rem;margin-bottom:4px;">AgroPredict IA</div>
+        <div class="sm">Santiago Arias & Elkin Benitez</div>
+        <div class="sm">Ingeniería de Software II</div>
+        <div class="hd" style="width:60%;margin:10px auto;"></div>
+        <div class="sm">Prof. Diego Vasco | UNIAJC · 2026</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /#deck -->
+
+<div id="prog"></div>
+<div id="nav">
+  <button class="nb" id="nb1" title="Primera"><i class="fas fa-angles-left"></i></button>
+  <button class="nb" id="nb2" title="Anterior"><i class="fas fa-chevron-left"></i></button>
+  <div id="nc">1 / 6</div>
+  <button class="nb" id="nb3" title="Siguiente"><i class="fas fa-chevron-right"></i></button>
+  <button class="nb" id="nb4" title="Última"><i class="fas fa-angles-right"></i></button>
+  <button class="nb" id="nb5" title="Pantalla completa"><i class="fas fa-expand"></i></button>
+</div>
+
+<script>
+mermaid.initialize({
+  startOnLoad: false,
+  theme: 'dark',
+  themeVariables: {
+    primaryColor: '#1a2f4a',
+    primaryTextColor: '#dce8f5',
+    primaryBorderColor: '#4d9de0',
+    lineColor: '#4d9de0',
+    secondaryColor: '#0d2818',
+    tertiaryColor: '#2a1808',
+    background: '#0d1826',
+    mainBkg: '#111f33',
+    nodeBorder: '#4d9de0',
+    clusterBkg: '#0d1826',
+    clusterBorder: '#4d9de0',
+    titleColor: '#82bfee',
+    edgeLabelBackground: '#111f33',
+    fontSize: '13px',
+    classText: '#dce8f5',
+  },
+  flowchart: { useMaxWidth: true, htmlLabels: true, curve: 'basis', padding: 10 },
+  sequence:  { useMaxWidth: true, mirrorActors: false, fontSize: 11, boxMargin: 6 },
+  classDiagram: { useMaxWidth: true },
+  mindmap: { useMaxWidth: true }
+});
+
+let cur = 1;
+const N = 6;
+const slides = {};
+for (let i = 1; i <= N; i++) slides[i] = document.getElementById('s' + i);
+const prog = document.getElementById('prog');
+const nc   = document.getElementById('nc');
+const done = new Set();
+
+async function renderM(n) {
+  if (done.has(n)) return;
+  done.add(n);
+  for (const el of slides[n].querySelectorAll('.mermaid')) {
+    try {
+      const id = 'mg' + n + '_' + Math.random().toString(36).slice(2,5);
+      const { svg } = await mermaid.render(id, el.textContent.trim());
+      el.innerHTML = svg;
+    } catch(e) { console.warn('mermaid slide', n, e.message); }
+  }
+}
+
+function go(n) {
+  if (n < 1 || n > N || n === cur) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('exit');
+  const p = cur; cur = n;
+  setTimeout(() => slides[p].classList.remove('exit'), 380);
+  slides[cur].classList.add('active');
+  renderM(cur);
+  prog.style.width = (cur / N * 100) + '%';
+  nc.textContent   = cur + ' / ' + N;
+}
+
+renderM(1);
+prog.style.width = (1 / N * 100) + '%';
+
+document.getElementById('nb1').onclick = () => go(1);
+document.getElementById('nb2').onclick = () => go(cur - 1);
+document.getElementById('nb3').onclick = () => go(cur + 1);
+document.getElementById('nb4').onclick = () => go(N);
+document.getElementById('nb5').onclick = () => {
+  !document.fullscreenElement
+    ? document.documentElement.requestFullscreen()
+    : document.exitFullscreen();
+};
+
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); go(cur+1); }
+  if (['ArrowLeft','ArrowUp'].includes(e.key))         { e.preventDefault(); go(cur-1); }
+  if (e.key==='Home') go(1);
+  if (e.key==='End')  go(N);
+  if (e.key==='f'||e.key==='F') document.getElementById('nb5').click();
+});
+
+let sx = 0;
+document.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, {passive:true});
+document.addEventListener('touchend',   e => {
+  const dx = e.changedTouches[0].clientX - sx;
+  if (Math.abs(dx) > 50) go(dx < 0 ? cur+1 : cur-1);
+});
+</script>
+</body>
+</html>
